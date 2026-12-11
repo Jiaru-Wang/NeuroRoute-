@@ -119,41 +119,60 @@ H5 验证导师第一条建议所强调的基础模型独立性。
 
 在原始 EEG 数据中，每个样本可以表示为：
 
-\\[ X_i\in\mathbb R^{C\times T} \\]
+$$
+X_i\in\mathbb R^{C\times T}
+$$
 
 其中：
 
-\\[ C=22,\qquad T=1000 \\]
+$$
+C=22,\qquad T=1000
+$$
 
 表示 22 个电极、4 秒信号、250 Hz 采样率。
 
 经过重采样：
 
-\\[ X_i\in\mathbb R^{22\times800} \\]
+$$
+X_i\in\mathbb R^{22\times800}
+$$
 
 这里的 800 个时间点，是后续轻量 CNN 和 CBraMod 统一输入协议的候选设置。
 
 为了定义电极缺失，我们引入：
 
-\\[ M_i=[m\_{i,1},\ldots,m\_{i,C}] \\]
+$$
+M_i=[m_{i,1},\ldots,m_{i,C}]
+$$
 
 其中：
 
-\\[ m\_{i,c}= \begin{cases} 1,&\text{真实可用}\\\ 0,&\text{不可用} \end{cases} \\]
+$$
+m_{i,c}= \begin{cases} 1,&\text{真实可用}\\
+ 0,&\text{不可用} \end{cases}
+$$
 
 于是观测集合：
 
-\\[ \mathcal O_i=\\{c:m\_{i,c}=1\\} \\]
+$$
+\mathcal O_i=\{c:m_{i,c}=1\}
+$$
 
 缺失集合：
 
-\\[ \mathcal U_i=\\{c:m\_{i,c}=0\\} \\]
+$$
+\mathcal U_i=\{c:m_{i,c}=0\}
+$$
 
 满足：
 
-\\[ \mathcal O_i\cap\mathcal U_i=\varnothing \\]
+$$
+\mathcal O_i\cap\mathcal U_i=\varnothing
+$$
 
-\\[ \mathcal O_i\cup\mathcal U_i=\\{1,\ldots,C\\} \\]
+$$
+\mathcal O_i\cup\mathcal U_i=\{1,\ldots,C\}
+$$
 
 这里之所以需要定义两个集合，是因为后续代码中真实电极和缺失电极承担完全不同的作用。
 
@@ -165,11 +184,13 @@ H5 验证导师第一条建议所强调的基础模型独立性。
 
 ## **R002.2 从信息论理解为什么缺失补偿存在理论上限**
 
-假设真实运动想象类别为 \\(Y\\)，完整 EEG 为 \\(X\\)，已观测 EEG 为 \\(X\_{\mathcal O}\\)，缺失 EEG 为 \\(X\_{\mathcal U}\\)。
+假设真实运动想象类别为 $Y$，完整 EEG 为 $X$，已观测 EEG 为 $X_{\mathcal O}$，缺失 EEG 为 $X_{\mathcal U}$。
 
 那么完整观测所包含的类别信息可以通过互信息的链式法则表示为：
 
-\\[ I(Y;X) = I(Y;X\_{\mathcal O}) + I(Y;X\_{\mathcal U}\mid X\_{\mathcal O}) \\]
+$$
+I(Y;X) = I(Y;X_{\mathcal O}) + I(Y;X_{\mathcal U}\mid X_{\mathcal O})
+$$
 
 Mutual Information，即互信息，用于描述变量之间具有多少统计依赖信息。
 
@@ -183,13 +204,17 @@ Mutual Information，即互信息，用于描述变量之间具有多少统计�
 
 现在我们的补偿网络只能使用：
 
-\\[ R=F(X\_{\mathcal O},M,P) \\]
+$$
+R=F(X_{\mathcal O},M,P)
+$$
 
-其中 \\(P\\) 为固定电极空间信息。
+其中 $P$ 为固定电极空间信息。
 
 如果模型参数固定，补偿输出是已观测输入的确定性函数，那么根据数据处理不等式，在给定掩码和空间信息时：
 
-\\[ I(Y;R\mid M,P) \le I(Y;X\_{\mathcal O}\mid M,P) \\]
+$$
+I(Y;R\mid M,P) \le I(Y;X_{\mathcal O}\mid M,P)
+$$
 
 这意味着模型不能凭空创造出当前样本中完全没有被观测到的真实信息。
 
@@ -209,23 +234,31 @@ Mutual Information，即互信息，用于描述变量之间具有多少统计�
 
 定义缺失风险：
 
-\\[ \mathcal R\_\theta(M) = \mathbb E\_{X,Y} \left[ \ell(f\_\theta(X\_{\mathcal O},M,P),Y) \right] \\]
+$$
+\mathcal R_\theta(M) = \mathbb E_{X,Y} \left[ \ell(f_\theta(X_{\mathcal O},M,P),Y) \right]
+$$
 
-它表示在固定电极缺失结构 \\(M\\) 条件下，模型的期望预测损失。
+它表示在固定电极缺失结构 $M$ 条件下，模型的期望预测损失。
 
 假设两个 Mask：
 
-\\[ \sum_c m_c^A=\sum_c m_c^B \\]
+$$
+\sum_c m_c^A=\sum_c m_c^B
+$$
 
 但：
 
-\\[ M_A\ne M_B \\]
+$$
+M_A\ne M_B
+$$
 
 由于两个 Mask 保留的电极位置不同，它们对应的有效信息集合也不同。
 
 所以不能保证：
 
-\\[ \mathcal R\_\theta(M_A) = \mathcal R\_\theta(M_B) \\]
+$$
+\mathcal R_\theta(M_A) = \mathcal R_\theta(M_B)
+$$
 
 这正是空间条件化路由存在的理论动机。
 
@@ -255,7 +288,7 @@ Mutual Information，即互信息，用于描述变量之间具有多少统计�
 
 **训练数据集**
 
-\\(X:[32,22,800]\\)标签 y · Trial ID · Subject ID · Session ID
+$X:[32,22,800]$标签 y · Trial ID · Subject ID · Session ID
 
 **完整参考路径**
 
@@ -263,15 +296,15 @@ Mutual Information，即互信息，用于描述变量之间具有多少统计�
 
 完整 EEG
 
-\\(X^f\\)
+$X^f$
 
 共享 Encoder
 
-\\(H^f:[32,22,200]\\)
+$H^f:[32,22,200]$
 
 完整视图 Fusion + EGS
 
-\\(z^f:[32,200]\\)
+$z^f:[32,200]$
 
 分类与对比参考
 
@@ -281,23 +314,23 @@ Mutual Information，即互信息，用于描述变量之间具有多少统计�
 
 Mask + Missing EEG
 
-\\(\widetilde X\\)
+$\widetilde X$
 
 共享 Encoder
 
-\\(H^m:[32,22,200]\\)
+$H^m:[32,22,200]$
 
 MMB + CEFC
 
-\\(\widehat H:[32,22,200]\\)
+$\widehat H:[32,22,200]$
 
 Fusion + Spatial-EGS
 
-\\(z^m:[32,200]\\)
+$z^m:[32,200]$
 
 分类预测
 
-\\(o^m:[32,4]\\)
+$o^m:[32,4]$
 
 **训练监督位置**
 
@@ -360,17 +393,23 @@ BCI Competition IV-2a 的原始数据包含连续脑电记录、采集事件、�
 
 假设完整的连续 EEG 记录是：
 
-\\[ X\_{\text{record}}\in\mathbb R^{22\times L} \\]
+$$
+X_{\text{record}}\in\mathbb R^{22\times L}
+$$
 
-其中 \\(L\\) 可能包含大量采样点。
+其中 $L$ 可能包含大量采样点。
 
 对于某个运动想象事件，其开始采样位置记为：
 
-\\[ t_i \\]
+$$
+t_i
+$$
 
 那么一个四秒窗口可以表示为：
 
-\\[ X_i=X\_{\text{record}}[:,t_i:t_i+1000] \\]
+$$
+X_i=X_{\text{record}}[:,t_i:t_i+1000]
+$$
 
 这里需要依据原始数据事件协议确认起始位置，而不是从每个文件的第一秒开始随意截取。
 
@@ -408,21 +447,29 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 设原始信号为：
 
-\\[ x(t) \\]
+$$
+x(t)
+$$
 
 滤波器的冲激响应为：
 
-\\[ h(t) \\]
+$$
+h(t)
+$$
 
 经过线性滤波以后：
 
-\\[ x\_{\text{filtered}}(t) = (x\*h)(t) \\]
+$$
+x_{\text{filtered}}(t) = (x*h)(t)
+$$
 
-其中 \\(\*\\) 表示卷积运算。
+其中 $*$ 表示卷积运算。
 
 离散形式：
 
-\\[ x\_{\text{filtered}}[n] = \sum\_{k}h[k]x[n-k] \\]
+$$
+x_{\text{filtered}}[n] = \sum_{k}h[k]x[n-k]
+$$
 
 需要理解，这里信号预处理阶段的滤波器，与后面神经网络中的可学习卷积核不是同一个东西。
 
@@ -439,11 +486,15 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 原始数据：
 
-\\[ 250\text{ Hz}\times4\text{ s}=1000 \\]
+$$
+250\text{ Hz}\times4\text{ s}=1000
+$$
 
 目标数据：
 
-\\[ 200\text{ Hz}\times4\text{ s}=800 \\]
+$$
+200\text{ Hz}\times4\text{ s}=800
+$$
 
 重采样不是直接删除最后 200 个采样点。
 
@@ -453,7 +504,9 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 重采样之后：
 
-\\[ X\_{\text{resampled}}\in\mathbb R^{22\times800} \\]
+$$
+X_{\text{resampled}}\in\mathbb R^{22\times800}
+$$
 
 论文中必须记录原始采样率、目标采样率、滤波方法和软件版本。
 
@@ -463,21 +516,29 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 可以使用 Z-score 标准化：
 
-\\[ x'\_{i,c,t} = \frac{x\_{i,c,t}-\mu_c} {\sigma_c+\epsilon} \\]
+$$
+x'_{i,c,t} = \frac{x_{i,c,t}-\mu_c} {\sigma_c+\epsilon}
+$$
 
 其中：
 
-\\[ \mu_c= \frac1{N\_{\text{train}}T} \sum\_{i\in\mathcal D\_{\text{train}}} \sum_t x\_{i,c,t} \\]
+$$
+\mu_c= \frac1{N_{\text{train}}T} \sum_{i\in\mathcal D_{\text{train}}} \sum_t x_{i,c,t}
+$$
 
 方差：
 
-\\[ \sigma_c^2= \frac1{N\_{\text{train}}T} \sum\_{i,t} (x\_{i,c,t}-\mu_c)^2 \\]
+$$
+\sigma_c^2= \frac1{N_{\text{train}}T} \sum_{i,t} (x_{i,c,t}-\mu_c)^2
+$$
 
 标准化目的是减少不同电极数值尺度的差异。
 
 但必须注意：
 
-\\[ \mu_c,\sigma_c \\]
+$$
+\mu_c,\sigma_c
+$$
 
 只能由当前训练折的数据估计。
 
@@ -499,13 +560,19 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 假设：
 
-\\[ X:[32,22,800] \\]
+$$
+X:[32,22,800]
+$$
 
-\\[ M:[32,22] \\]
+$$
+M:[32,22]
+$$
 
 我们需要将 Mask 扩展为：
 
-\\[ M':[32,22,1] \\]
+$$
+M':[32,22,1]
+$$
 
 对应 PyTorch：
 
@@ -513,7 +580,9 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 然后利用广播机制构造：
 
-\\[ \widetilde X= \operatorname{Where}(M',X,0) \\]
+$$
+\widetilde X= \operatorname{Where}(M',X,0)
+$$
 
 对应：
 
@@ -523,7 +592,9 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 如果某个电极存在 NaN：
 
-\\[ 0\times\operatorname{NaN} = \operatorname{NaN} \\]
+$$
+0\times\operatorname{NaN} = \operatorname{NaN}
+$$
 
 这样即使 Mask 为零，仍然可能污染整个网络。
 
@@ -549,7 +620,9 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 如果我们的模型真正只使用剩余观测，那么：
 
-\\[ f\_\theta(X_A,M,P) = f\_\theta(X_B,M,P) \\]
+$$
+f_\theta(X_A,M,P) = f_\theta(X_B,M,P)
+$$
 
 在关闭随机 Dropout 等因素的推理状态下，两个输出应该在合理数值误差范围内保持一致。
 
@@ -573,9 +646,11 @@ EEG 信号中可能包含大量与当前任务无关的成分。
 
 因此我们首先使用共享时间编码器：
 
-\\[ h\_{i,c}=F\_\phi(x\_{i,c}) \\]
+$$
+h_{i,c}=F_\phi(x_{i,c})
+$$
 
-这里对于不同电极，使用同一个函数 \\(F\_\phi\\)。
+这里对于不同电极，使用同一个函数 $F_\phi$。
 
 共享编码器不会自动让不同电极的信号变得相同，它只是提供相同的特征提取规则。
 
@@ -641,7 +716,9 @@ Reshape + Mask
 
 原始输入：
 
-\\[ X\in\mathbb R^{32\times22\times800} \\]
+$$
+X\in\mathbb R^{32\times22\times800}
+$$
 
 执行：
 
@@ -649,19 +726,25 @@ Reshape + Mask
 
 得到：
 
-\\[ X'\in\mathbb R^{704\times1\times800} \\]
+$$
+X'\in\mathbb R^{704\times1\times800}
+$$
 
 它没有改变 EEG 中的实际数值，只改变张量组织形式。
 
 这里的 704 是：
 
-\\[ 32\times22=704 \\]
+$$
+32\times22=704
+$$
 
 这样可以让 PyTorch 的同一个 `Conv1d` 并行处理 704 条电极时间序列。
 
 如果只编码真实可用电极，则 704 是最大槽位数量，实际进入 CNN 的数量为：
 
-\\[ N\_{\text{obs}} = \sum\_{i,c}m\_{i,c} \\]
+$$
+N_{\text{obs}} = \sum_{i,c}m_{i,c}
+$$
 
 这属于真正的可用电极稀疏编码版本。
 
@@ -677,71 +760,101 @@ Reshape + Mask
 
 卷积计算：
 
-\\[ u\_{n,k,t} = b_k+ \sum\_{j=0}^{24} w\_{k,0,j}x\_{n,0,2t+j-12} \\]
+$$
+u_{n,k,t} = b_k+ \sum_{j=0}^{24} w_{k,0,j}x_{n,0,2t+j-12}
+$$
 
 其中：
 
-- \\(n\\)：当前电极序列编号；
-- \\(k\\)：卷积输出特征编号；
-- \\(t\\)：输出时间位置；
-- \\(w\\)：可学习卷积核参数；
-- \\(b\\)：偏置。
+- $n$：当前电极序列编号；
+- $k$：卷积输出特征编号；
+- $t$：输出时间位置；
+- $w$：可学习卷积核参数；
+- $b$：偏置。
 
 第一层参数量：
 
-\\[ 16\times1\times25+16=416 \\]
+$$
+16\times1\times25+16=416
+$$
 
 第二层：
 
-\\[ 32\times16\times15+32=7712 \\]
+$$
+32\times16\times15+32=7712
+$$
 
 第三层：
 
-\\[ 64\times32\times7+64=14400 \\]
+$$
+64\times32\times7+64=14400
+$$
 
 总卷积参数：
 
-\\[ 416+7712+14400=22528 \\]
+$$
+416+7712+14400=22528
+$$
 
 ## **R005.5 卷积神经网络的感受野**
 
 Receptive Field，即感受野，表示某个高层特征能够依赖原始输入中多长的时间范围。
 
-设第 \\(l\\) 层的感受野为 \\(r_l\\)，有效步长为 \\(j_l\\)。
+设第 $l$ 层的感受野为 $r_l$，有效步长为 $j_l$。
 
 递推公式：
 
-\\[ j_l=j\_{l-1}s_l \\]
+$$
+j_l=j_{l-1}s_l
+$$
 
-\\[ r_l=r\_{l-1}+(k_l-1)j\_{l-1} \\]
+$$
+r_l=r_{l-1}+(k_l-1)j_{l-1}
+$$
 
 初始：
 
-\\[ r_0=1,\qquad j_0=1 \\]
+$$
+r_0=1,\qquad j_0=1
+$$
 
 第一层：
 
-\\[ r_1=25,\quad j_1=2 \\]
+$$
+r_1=25,\quad j_1=2
+$$
 
 第二层：
 
-\\[ r_2=25+14\times2=53 \\]
+$$
+r_2=25+14\times2=53
+$$
 
-\\[ j_2=4 \\]
+$$
+j_2=4
+$$
 
 第三层：
 
-\\[ r_3=53+6\times4=77 \\]
+$$
+r_3=53+6\times4=77
+$$
 
-\\[ j_3=8 \\]
+$$
+j_3=8
+$$
 
 因此第三层卷积的单个输出位置具有理论卷积感受野：
 
-\\[ 77\text{ 个原始采样点} \\]
+$$
+77\text{ 个原始采样点}
+$$
 
 在 200 Hz 下约为：
 
-\\[ \frac{77}{200}=0.385\text{ 秒} \\]
+$$
+\frac{77}{200}=0.385\text{ 秒}
+$$
 
 这是卷积堆叠本身的局部感受野。
 
@@ -751,7 +864,9 @@ Receptive Field，即感受野，表示某个高层特征能够依赖原始输�
 
 假设第二层输出：
 
-\\[ U\in\mathbb R^{704\times32\times200} \\]
+$$
+U\in\mathbb R^{704\times32\times200}
+$$
 
 可以使用：
 
@@ -761,31 +876,47 @@ Receptive Field，即感受野，表示某个高层特征能够依赖原始输�
 
 对每个样本的每个组计算：
 
-\\[ \mu_g= \frac1{N_g}\sum\_{j\in g}u_j \\]
+$$
+\mu_g= \frac1{N_g}\sum_{j\in g}u_j
+$$
 
-\\[ \sigma_g^2= \frac1{N_g} \sum\_{j\in g}(u_j-\mu_g)^2 \\]
+$$
+\sigma_g^2= \frac1{N_g} \sum_{j\in g}(u_j-\mu_g)^2
+$$
 
 归一化：
 
-\\[ \widehat u_j= \frac{u_j-\mu_g} {\sqrt{\sigma_g^2+\epsilon}} \\]
+$$
+\widehat u_j= \frac{u_j-\mu_g} {\sqrt{\sigma_g^2+\epsilon}}
+$$
 
 最后：
 
-\\[ y_j=\gamma_j\widehat u_j+\beta_j \\]
+$$
+y_j=\gamma_j\widehat u_j+\beta_j
+$$
 
-其中 \\(\gamma\\) 和 \\(\beta\\) 是可学习参数。
+其中 $\gamma$ 和 $\beta$ 是可学习参数。
 
 三层 GroupNorm 的参数量分别为：
 
-\\[ 2\times16=32 \\]
+$$
+2\times16=32
+$$
 
-\\[ 2\times32=64 \\]
+$$
+2\times32=64
+$$
 
-\\[ 2\times64=128 \\]
+$$
+2\times64=128
+$$
 
 总计：
 
-\\[ 224 \\]
+$$
+224
+$$
 
 GroupNorm 的作用不是直接提高分类能力，而是为网络训练提供相对稳定的中间特征尺度。
 
@@ -795,15 +926,19 @@ GroupNorm 的作用不是直接提高分类能力，而是为网络训练提供�
 
 GELU 的数学定义：
 
-\\[ \operatorname{GELU}(x)=x\Phi(x) \\]
+$$
+\operatorname{GELU}(x)=x\Phi(x)
+$$
 
-其中 \\(\Phi(x)\\) 是标准正态分布的累积分布函数。
+其中 $\Phi(x)$ 是标准正态分布的累积分布函数。
 
 其导数：
 
-\\[ \frac{d}{dx}\operatorname{GELU}(x) = \Phi(x)+x\phi(x) \\]
+$$
+\frac{d}{dx}\operatorname{GELU}(x) = \Phi(x)+x\phi(x)
+$$
 
-其中 \\(\phi(x)\\) 是标准正态分布的概率密度函数。
+其中 $\phi(x)$ 是标准正态分布的概率密度函数。
 
 ### **GELU 与线性变换的区别**
 
@@ -823,7 +958,9 @@ GELU 不包含可学习参数。
 
 第三层卷积输出：
 
-\\[ [704,64,100] \\]
+$$
+[704,64,100]
+$$
 
 执行：
 
@@ -831,15 +968,21 @@ GELU 不包含可学习参数。
 
 得到：
 
-\\[ [704,64,4] \\]
+$$
+[704,64,4]
+$$
 
 在本例中，100 可以被 4 整除，因此每 25 个时间位置聚合为一个平均值。
 
-\\[ p\_{n,k,j} = \frac1{25} \sum\_{t=25j}^{25j+24}u\_{n,k,t} \\]
+$$
+p_{n,k,j} = \frac1{25} \sum_{t=25j}^{25j+24}u_{n,k,t}
+$$
 
 其中：
 
-\\[ j=0,1,2,3 \\]
+$$
+j=0,1,2,3
+$$
 
 池化没有可学习参数。
 
@@ -847,7 +990,9 @@ GELU 不包含可学习参数。
 
 例如某个池化输出的梯度为 1，那么在这个均匀分组例子中，对应的 25 个输入位置分别接收：
 
-\\[ \frac1{25} \\]
+$$
+\frac1{25}
+$$
 
 的梯度贡献。
 
@@ -855,11 +1000,15 @@ GELU 不包含可学习参数。
 
 池化输出：
 
-\\[ [704,64,4] \\]
+$$
+[704,64,4]
+$$
 
 执行 Flatten：
 
-\\[ [704,256] \\]
+$$
+[704,256]
+$$
 
 再通过：
 
@@ -867,21 +1016,31 @@ GELU 不包含可学习参数。
 
 计算：
 
-\\[ h=Wu+b \\]
+$$
+h=Wu+b
+$$
 
 其中：
 
-\\[ W\in\mathbb R^{200\times256} \\]
+$$
+W\in\mathbb R^{200\times256}
+$$
 
-\\[ b\in\mathbb R^{200} \\]
+$$
+b\in\mathbb R^{200}
+$$
 
 参数量：
 
-\\[ 200\times256+200=51400 \\]
+$$
+200\times256+200=51400
+$$
 
 最终编码器总参数量为：
 
-\\[ 22528+224+51400 = 74152 \\]
+$$
+22528+224+51400 = 74152
+$$
 
 因此当前建议的共享 CNN 编码器共有 **74,152 个可训练参数**，不包含后续 MMB、融合、专家和分类模块。
 
@@ -895,19 +1054,29 @@ GELU 不包含可学习参数。
 
 假设：
 
-\\[ h=Wu+b \\]
+$$
+h=Wu+b
+$$
 
 并且下游损失传回的梯度为：
 
-\\[ \delta_h= \frac{\partial\mathcal L}{\partial h} \\]
+$$
+\delta_h= \frac{\partial\mathcal L}{\partial h}
+$$
 
 那么：
 
-\\[ \frac{\partial\mathcal L}{\partial W} = \delta_hu^\top \\]
+$$
+\frac{\partial\mathcal L}{\partial W} = \delta_hu^\top
+$$
 
-\\[ \frac{\partial\mathcal L}{\partial b} = \delta_h \\]
+$$
+\frac{\partial\mathcal L}{\partial b} = \delta_h
+$$
 
-\\[ \frac{\partial\mathcal L}{\partial u} = W^\top\delta_h \\]
+$$
+\frac{\partial\mathcal L}{\partial u} = W^\top\delta_h
+$$
 
 这三个公式对应三个不同作用：
 
@@ -929,7 +1098,9 @@ GELU 不包含可学习参数。
 
 定义：
 
-\\[ V\in\mathbb R^{22\times200} \\]
+$$
+V\in\mathbb R^{22\times200}
+$$
 
 PyTorch 对应关系：
 
@@ -937,7 +1108,9 @@ PyTorch 对应关系：
 
 可以使用小尺度正态分布初始化：
 
-\\[ v\_{c,d}\sim\mathcal N(0,0.02^2) \\]
+$$
+v_{c,d}\sim\mathcal N(0,0.02^2)
+$$
 
 例如使用：
 
@@ -971,19 +1144,27 @@ PyTorch 对应关系：
 
 输入：
 
-\\[ H:[32,22,200] \\]
+$$
+H:[32,22,200]
+$$
 
 参数库：
 
-\\[ V:[22,200] \\]
+$$
+V:[22,200]
+$$
 
 先扩展：
 
-\\[ V':[1,22,200] \\]
+$$
+V':[1,22,200]
+$$
 
 再广播到：
 
-\\[ [32,22,200] \\]
+$$
+[32,22,200]
+$$
 
 对应操作：
 
@@ -995,7 +1176,9 @@ PyTorch 对应关系：
 
 最终填充：
 
-\\[ \widehat h\_{i,c} = m\_{i,c}h\_{i,c} +(1-m\_{i,c})v_c \\]
+$$
+\widehat h_{i,c} = m_{i,c}h_{i,c} +(1-m_{i,c})v_c
+$$
 
 代码对应：
 
@@ -1005,15 +1188,21 @@ PyTorch 对应关系：
 
 令：
 
-\\[ g\_{i,c} = \frac{\partial\mathcal L} {\partial\widehat h\_{i,c}} \\]
+$$
+g_{i,c} = \frac{\partial\mathcal L} {\partial\widehat h_{i,c}}
+$$
 
 由于：
 
-\\[ \frac{\partial\widehat h\_{i,c}} {\partial h\_{i,c}} = m\_{i,c}I_D \\]
+$$
+\frac{\partial\widehat h_{i,c}} {\partial h_{i,c}} = m_{i,c}I_D
+$$
 
 所以：
 
-\\[ \frac{\partial\mathcal L} {\partial h\_{i,c}} = m\_{i,c}g\_{i,c} \\]
+$$
+\frac{\partial\mathcal L} {\partial h_{i,c}} = m_{i,c}g_{i,c}
+$$
 
 如果电极可用，真实编码特征接收该路径的梯度。
 
@@ -1021,11 +1210,15 @@ PyTorch 对应关系：
 
 另一方面：
 
-\\[ \frac{\partial\widehat h\_{i,c}} {\partial v_c} = (1-m\_{i,c})I_D \\]
+$$
+\frac{\partial\widehat h_{i,c}} {\partial v_c} = (1-m_{i,c})I_D
+$$
 
 因此：
 
-\\[ \frac{\partial\mathcal L} {\partial v_c} = \sum_i(1-m\_{i,c})g\_{i,c} \\]
+$$
+\frac{\partial\mathcal L} {\partial v_c} = \sum_i(1-m_{i,c})g_{i,c}
+$$
 
 这表明同一个电极的缺失向量会累积来自多个训练样本的梯度。
 
@@ -1035,13 +1228,13 @@ PyTorch 对应关系：
 
 **真实编码特征**
 
-\\(h=[0.8,0.4,0.6]\\)梯度系数：0
+$h=[0.8,0.4,0.6]$梯度系数：0
 
 **可学习缺失向量**
 
-\\(v=[0.2,0.1,0.3]\\)梯度系数：1
+$v=[0.2,0.1,0.3]$梯度系数：1
 
-填充输出\\(\widehat h=[0.2,0.1,0.3]\\)
+填充输出$\widehat h=[0.2,0.1,0.3]$
 
 当前直接分类梯度进入可学习缺失向量，而不进入不存在的真实电极特征。
 
@@ -1071,19 +1264,27 @@ CEFC 则尝试根据当前真实观测学习样本条件化补偿。
 
 定义标准电极坐标：
 
-\\[ P\in\mathbb R^{22\times3} \\]
+$$
+P\in\mathbb R^{22\times3}
+$$
 
 计算两两空间距离：
 
-\\[ D\_{cj}=\\|p_c-p_j\\|\_2 \\]
+$$
+D_{cj}=\|p_c-p_j\|_2
+$$
 
 再构造：
 
-\\[ A\_{cj} = \exp\left(-\frac{D\_{cj}^2}{2\sigma^2}\right) \\]
+$$
+A_{cj} = \exp\left(-\frac{D_{cj}^2}{2\sigma^2}\right)
+$$
 
 令对角线为零：
 
-\\[ A\_{cc}=0 \\]
+$$
+A_{cc}=0
+$$
 
 避免目标电极直接将自己作为邻居。
 
@@ -1105,29 +1306,41 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 固定邻接矩阵：
 
-\\[ A:[22,22] \\]
+$$
+A:[22,22]
+$$
 
 当前掩码：
 
-\\[ M:[32,22] \\]
+$$
+M:[32,22]
+$$
 
 扩展后：
 
-\\[ A':[1,22,22] \\]
+$$
+A':[1,22,22]
+$$
 
-\\[ M':[32,1,22] \\]
+$$
+M':[32,1,22]
+$$
 
 计算：
 
-\\[ W\_{i,c,j}=A\_{c,j}m\_{i,j} \\]
+$$
+W_{i,c,j}=A_{c,j}m_{i,j}
+$$
 
 得到：
 
-\\[ W:[32,22,22] \\]
+$$
+W:[32,22,22]
+$$
 
-注意 Mask 必须乘在邻居电极索引 \\(j\\) 所对应的维度。
+注意 Mask 必须乘在邻居电极索引 $j$ 所对应的维度。
 
-如果不小心把 Mask 乘在目标电极索引 \\(c\\) 上，那么当 C3 缺失时，整行 C3 的邻接权重都会被清零。
+如果不小心把 Mask 乘在目标电极索引 $c$ 上，那么当 C3 缺失时，整行 C3 的邻接权重都会被清零。
 
 这恰好破坏了我们希望为 C3 寻找可用邻居的目的。
 
@@ -1141,27 +1354,39 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 计算每个目标位置的可用邻居权重总和：
 
-\\[ d\_{i,c} = \sum_jW\_{i,c,j} \\]
+$$
+d_{i,c} = \sum_jW_{i,c,j}
+$$
 
 对应张量形状：
 
-\\[ [32,22,1] \\]
+$$
+[32,22,1]
+$$
 
 然后：
 
-\\[ \alpha\_{i,c,j} = \frac{W\_{i,c,j}} {d\_{i,c}+\epsilon} \\]
+$$
+\alpha_{i,c,j} = \frac{W_{i,c,j}} {d_{i,c}+\epsilon}
+$$
 
 再执行：
 
-\\[ U\_{i,c} = \sum_j\alpha\_{i,c,j}H\_{i,j} \\]
+$$
+U_{i,c} = \sum_j\alpha_{i,c,j}H_{i,j}
+$$
 
 矩阵形式：
 
-\\[ U_i=\alpha_iH_i \\]
+$$
+U_i=\alpha_iH_i
+$$
 
 张量运算：
 
-\\[ [32,22,22]\times[32,22,200] \rightarrow[32,22,200] \\]
+$$
+[32,22,22]\times[32,22,200] \rightarrow[32,22,200]
+$$
 
 在 PyTorch 中对应：
 
@@ -1177,7 +1402,9 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 如果某个目标缺失电极附近没有可用邻居，那么：
 
-\\[ d\_{i,c}=0 \\]
+$$
+d_{i,c}=0
+$$
 
 不能简单地依靠除法中的 epsilon 就认为问题解决了。
 
@@ -1185,9 +1412,12 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 建议明确设置回退规则：
 
-\\[ u\_{i,c} = \begin{cases} \sum_j\alpha\_{i,c,j}h\_{i,j},&d\_{i,c}>0\\\ g_i,&d\_{i,c}=0 \end{cases} \\]
+$$
+u_{i,c} = \begin{cases} \sum_j\alpha_{i,c,j}h_{i,j},&d_{i,c}>0\\
+ g_i,&d_{i,c}=0 \end{cases}
+$$
 
-其中 \\(g_i\\) 是真实可用电极的全局表示。
+其中 $g_i$ 是真实可用电极的全局表示。
 
 如果全部电极都缺失，则不再进入普通运动想象分类流程，而是返回不可用状态。
 
@@ -1195,7 +1425,9 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 定义：
 
-\\[ g_i= \frac{ \sum_jm\_{i,j}h\_{i,j} }{ \sum_jm\_{i,j} } \\]
+$$
+g_i= \frac{ \sum_jm_{i,j}h_{i,j} }{ \sum_jm_{i,j} }
+$$
 
 实现时使用：
 
@@ -1207,11 +1439,15 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 全局上下文：
 
-\\[ G:[32,200] \\]
+$$
+G:[32,200]
+$$
 
 再扩展成：
 
-\\[ G':[32,22,200] \\]
+$$
+G':[32,22,200]
+$$
 
 使每个目标电极都能够获得当前 Trial 的全局观测信息。
 
@@ -1219,7 +1455,9 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 我们将五种信息拼接：
 
-\\[ q\_{i,c} = [u\_{i,c};g_i;v_c;M_i;p_c] \\]
+$$
+q_{i,c} = [u_{i,c};g_i;v_c;M_i;p_c]
+$$
 
 其维度如下。
 
@@ -1244,71 +1482,103 @@ Buffer 会随模型迁移到 GPU，也可以进入模型保存状态，但不会
 
 第一层：
 
-\\[ a\_{i,c}=W_1q\_{i,c}+b_1 \\]
+$$
+a_{i,c}=W_1q_{i,c}+b_1
+$$
 
 其中：
 
-\\[ W_1:[128,625] \\]
+$$
+W_1:[128,625]
+$$
 
 输出：
 
-\\[ a:[32,22,128] \\]
+$$
+a:[32,22,128]
+$$
 
 激活：
 
-\\[ b\_{i,c}=\operatorname{GELU}(a\_{i,c}) \\]
+$$
+b_{i,c}=\operatorname{GELU}(a_{i,c})
+$$
 
 第二层：
 
-\\[ \Delta\_{i,c}=W_2b\_{i,c}+b_2 \\]
+$$
+\Delta_{i,c}=W_2b_{i,c}+b_2
+$$
 
 其中：
 
-\\[ W_2:[200,128] \\]
+$$
+W_2:[200,128]
+$$
 
 输出：
 
-\\[ \Delta:[32,22,200] \\]
+$$
+\Delta:[32,22,200]
+$$
 
 最后：
 
-\\[ r\_{i,c}=v_c+\Delta\_{i,c} \\]
+$$
+r_{i,c}=v_c+\Delta_{i,c}
+$$
 
 补偿 MLP 参数量：
 
-\\[ 625\times128+128=80128 \\]
+$$
+625\times128+128=80128
+$$
 
-\\[ 128\times200+200=25800 \\]
+$$
+128\times200+200=25800
+$$
 
 所以：
 
-\\[ N\_{\text{MLP}}=105928 \\]
+$$
+N_{\text{MLP}}=105928
+$$
 
 静态电极库：
 
-\\[ N\_{\text{bank}}=4400 \\]
+$$
+N_{\text{bank}}=4400
+$$
 
 CEFC 总可训练参数：
 
-\\[ N\_{\text{CEFC}}=110328 \\]
+$$
+N_{\text{CEFC}}=110328
+$$
 
 ## **R007.9 为什么采用残差式补偿？**
 
 假设我们直接使用：
 
-\\[ r\_{i,c}=F\_\theta(q\_{i,c}) \\]
+$$
+r_{i,c}=F_\theta(q_{i,c})
+$$
 
 模型需要学习整个缺失表示。
 
 而残差版本：
 
-\\[ r\_{i,c}=v_c+\Delta\_{i,c} \\]
+$$
+r_{i,c}=v_c+\Delta_{i,c}
+$$
 
 允许网络先利用静态电极先验，再学习与当前样本相关的修正量。
 
 因此静态 MMB 是 CEFC 的一个特殊情况：
 
-\\[ \Delta\_{i,c}=0 \\]
+$$
+\Delta_{i,c}=0
+$$
 
 为了使初始动态模型接近静态模型，可以将最后一层权重和偏置初始化为较小值，甚至零值。
 
@@ -1320,11 +1590,15 @@ CEFC 总可训练参数：
 
 定义：
 
-\\[ \widehat h\_{i,c} = m\_{i,c}h\_{i,c} +(1-m\_{i,c})r\_{i,c} \\]
+$$
+\widehat h_{i,c} = m_{i,c}h_{i,c} +(1-m_{i,c})r_{i,c}
+$$
 
 动态补偿：
 
-\\[ r\_{i,c}=v_c+F\_\theta(u\_{i,c},g_i,v_c,M_i,p_c) \\]
+$$
+r_{i,c}=v_c+F_\theta(u_{i,c},g_i,v_c,M_i,p_c)
+$$
 
 假设 C3 缺失，但 FC3 可用。
 
@@ -1336,17 +1610,25 @@ CEFC 总可训练参数：
 
 第三条，参与整个 Trial 的全局观测表示。
 
-因此，对于真实可用电极 \\(j\\)：
+因此，对于真实可用电极 $j$：
 
-\\[ \begin{aligned} \frac{\partial\mathcal L}{\partial h_j} =&\ m_jg_j^{\text{direct}}\\\ &+\sum\_{c\in\mathcal U} \frac{\partial\mathcal L}{\partial r_c} \frac{\partial r_c}{\partial u_c} \frac{\partial u_c}{\partial h_j}\\\ &+\sum\_{c\in\mathcal U} \frac{\partial\mathcal L}{\partial r_c} \frac{\partial r_c}{\partial g} \frac{\partial g}{\partial h_j} \end{aligned} \\]
+$$
+\begin{aligned} \frac{\partial\mathcal L}{\partial h_j} =&\ m_jg_j^{\text{direct}}\\
+ &+\sum_{c\in\mathcal U} \frac{\partial\mathcal L}{\partial r_c} \frac{\partial r_c}{\partial u_c} \frac{\partial u_c}{\partial h_j}\\
+ &+\sum_{c\in\mathcal U} \frac{\partial\mathcal L}{\partial r_c} \frac{\partial r_c}{\partial g} \frac{\partial g}{\partial h_j} \end{aligned}
+$$
 
 在邻接权重固定的情况下：
 
-\\[ \frac{\partial u_c}{\partial h_j} = \alpha\_{cj}I_D \\]
+$$
+\frac{\partial u_c}{\partial h_j} = \alpha_{cj}I_D
+$$
 
 而：
 
-\\[ \frac{\partial g}{\partial h_j} = \frac{m_j}{\sum_km_k}I_D \\]
+$$
+\frac{\partial g}{\partial h_j} = \frac{m_j}{\sum_km_k}I_D
+$$
 
 这意味着一个真实电极可以通过补偿其他电极的计算路径获得额外梯度。
 
@@ -1358,27 +1640,39 @@ CEFC 总可训练参数：
 
 训练阶段，我们拥有完整 Trial：
 
-\\[ X_i^f \\]
+$$
+X_i^f
+$$
 
 通过共享编码器得到：
 
-\\[ H_i^f=F\_\phi(X_i^f) \\]
+$$
+H_i^f=F_\phi(X_i^f)
+$$
 
 然后对同一 Trial 人为构造缺失：
 
-\\[ X_i^m=X_i^f\odot M_i \\]
+$$
+X_i^m=X_i^f\odot M_i
+$$
 
 预测缺失电极特征：
 
-\\[ R_i=F\_{\text{CEFC}}(H_i^m,M_i,P) \\]
+$$
+R_i=F_{\text{CEFC}}(H_i^m,M_i,P)
+$$
 
 定义：
 
-\\[ \mathcal L\_{\text{fill}} = \frac1{D N\_{\text{miss}}} \sum\_{i,c:m\_{i,c}=0} \\|r\_{i,c}-\operatorname{sg}(h\_{i,c}^f)\\|\_2^2 \\]
+$$
+\mathcal L_{\text{fill}} = \frac1{D N_{\text{miss}}} \sum_{i,c:m_{i,c}=0} \|r_{i,c}-\operatorname{sg}(h_{i,c}^f)\|_2^2
+$$
 
 其中：
 
-\\[ N\_{\text{miss}} = \sum\_{i,c}(1-m\_{i,c}) \\]
+$$
+N_{\text{miss}} = \sum_{i,c}(1-m_{i,c})
+$$
 
 当没有缺失电极时，该损失应返回零。
 
@@ -1388,11 +1682,15 @@ CEFC 总可训练参数：
 
 设：
 
-\\[ t\_{i,c} = \operatorname{sg}(h\_{i,c}^f) \\]
+$$
+t_{i,c} = \operatorname{sg}(h_{i,c}^f)
+$$
 
 那么：
 
-\\[ \frac{\partial\mathcal L\_{\text{fill}}} {\partial r\_{i,c}} = \frac{2(1-m\_{i,c})} {DN\_{\text{miss}}} (r\_{i,c}-t\_{i,c}) \\]
+$$
+\frac{\partial\mathcal L_{\text{fill}}} {\partial r_{i,c}} = \frac{2(1-m_{i,c})} {DN_{\text{miss}}} (r_{i,c}-t_{i,c})
+$$
 
 它告诉模型：
 
@@ -1408,13 +1706,19 @@ CEFC 总可训练参数：
 
 补偿目标为：
 
-\\[ \\|r-t\\|^2 \\]
+$$
+\|r-t\|^2
+$$
 
 那么：
 
-\\[ \frac{\partial\mathcal L}{\partial r} = 2(r-t) \\]
+$$
+\frac{\partial\mathcal L}{\partial r} = 2(r-t)
+$$
 
-\\[ \frac{\partial\mathcal L}{\partial t} = 2(t-r) \\]
+$$
+\frac{\partial\mathcal L}{\partial t} = 2(t-r)
+$$
 
 这意味着预测和目标都可能朝对方移动。
 
@@ -1422,7 +1726,9 @@ CEFC 总可训练参数：
 
 极端情况下：
 
-\\[ r=t=\mathbf0 \\]
+$$
+r=t=\mathbf0
+$$
 
 就可以使补偿损失为零。
 
@@ -1430,7 +1736,9 @@ CEFC 总可训练参数：
 
 因此本次设计采用：
 
-\\[ t=\operatorname{sg}(H^f) \\]
+$$
+t=\operatorname{sg}(H^f)
+$$
 
 使补偿损失不直接更新参考目标。
 
@@ -1446,15 +1754,21 @@ CEFC 总可训练参数：
 
 原始特征重建：
 
-\\[ \mathcal L\_{\text{MSE}} = \\|r-t\\|^2 \\]
+$$
+\mathcal L_{\text{MSE}} = \|r-t\|^2
+$$
 
 方向一致性：
 
-\\[ \mathcal L\_{\cos} = 1- \frac{r^\top t} {\\|r\\|\\|t\\|+\epsilon} \\]
+$$
+\mathcal L_{\cos} = 1- \frac{r^\top t} {\|r\|\|t\|+\epsilon}
+$$
 
 任务语义补偿：
 
-\\[ \mathcal L\_{\text{semantic-fill}} = \\|G_s(r)-\operatorname{sg}(G_s(t))\\|^2 \\]
+$$
+\mathcal L_{\text{semantic-fill}} = \|G_s(r)-\operatorname{sg}(G_s(t))\|^2
+$$
 
 这三种目标的含义不同。
 
@@ -1482,11 +1796,15 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 因此下面这种实现不能作为完整 MMB 分类模型：
 
-\\[ h= \frac{\sum_cm_c\widehat h_c} {\sum_cm_c} \\]
+$$
+h= \frac{\sum_cm_c\widehat h_c} {\sum_cm_c}
+$$
 
 原因是对于所有缺失电极：
 
-\\[ m_c=0 \\]
+$$
+m_c=0
+$$
 
 其补偿结果都被乘零。
 
@@ -1494,11 +1812,15 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 Mask-only 基线：
 
-\\[ h\_{\text{obs}}= \frac{\sum_cm_ch_c}{\sum_cm_c} \\]
+$$
+h_{\text{obs}}= \frac{\sum_cm_ch_c}{\sum_cm_c}
+$$
 
 MMB 主模型：
 
-\\[ h\_{\text{fill}}= F\_{\text{fusion}}(\widehat H,M,P) \\]
+$$
+h_{\text{fill}}= F_{\text{fusion}}(\widehat H,M,P)
+$$
 
 后者必须允许补偿特征对预测产生实际贡献。
 
@@ -1506,19 +1828,27 @@ MMB 主模型：
 
 定义：
 
-\\[ e_c^p=W_pp_c+b_p \\]
+$$
+e_c^p=W_pp_c+b_p
+$$
 
 其中：
 
-\\[ W_p\in\mathbb R^{200\times3} \\]
+$$
+W_p\in\mathbb R^{200\times3}
+$$
 
 因此：
 
-\\[ e^p\in\mathbb R^{22\times200} \\]
+$$
+e^p\in\mathbb R^{22\times200}
+$$
 
 位置映射层参数量：
 
-\\[ 200\times3+200=800 \\]
+$$
+200\times3+200=800
+$$
 
 对应：
 
@@ -1528,7 +1858,9 @@ MMB 主模型：
 
 创建：
 
-\\[ E\_{\text{status}}\in\mathbb R^{2\times200} \\]
+$$
+E_{\text{status}}\in\mathbb R^{2\times200}
+$$
 
 其中：
 
@@ -1542,49 +1874,69 @@ MMB 主模型：
 
 参数量：
 
-\\[ 2\times200=400 \\]
+$$
+2\times200=400
+$$
 
 最后：
 
-\\[ t\_{i,c}= \widehat h\_{i,c}+e_c^p+e\_{m\_{i,c}}^{\text{status}} \\]
+$$
+t_{i,c}= \widehat h_{i,c}+e_c^p+e_{m_{i,c}}^{\text{status}}
+$$
 
-这里不会直接改变原始保存的真实编码特征 \\(h\_{i,c}\\)，而是形成供后续融合使用的新表示。
+这里不会直接改变原始保存的真实编码特征 $h_{i,c}$，而是形成供后续融合使用的新表示。
 
 ## **R009.4 注意力打分**
 
 定义：
 
-\\[ a\_{i,c}=W_at\_{i,c}+b_a \\]
+$$
+a_{i,c}=W_at_{i,c}+b_a
+$$
 
 其中：
 
-\\[ W_a:[64,200] \\]
+$$
+W_a:[64,200]
+$$
 
 激活：
 
-\\[ v\_{i,c}=\tanh(a\_{i,c}) \\]
+$$
+v_{i,c}=\tanh(a_{i,c})
+$$
 
 然后：
 
-\\[ s\_{i,c}=w_a^\top v\_{i,c} \\]
+$$
+s_{i,c}=w_a^\top v_{i,c}
+$$
 
 其中：
 
-\\[ w_a\in\mathbb R^{64} \\]
+$$
+w_a\in\mathbb R^{64}
+$$
 
 最终每个电极得到一个标量。
 
 输入：
 
-\\[ [32,22,200] \\]
+$$
+[32,22,200]
+$$
 
 中间：
 
-\\[ [32,22,64] \\]
+$$
+[32,22,64]
+$$
 
 输出：
 
-\\[ [32,22] \\]
+$$
+[32,22]
+$$
 
 使用：
 
@@ -1596,13 +1948,17 @@ MMB 主模型：
 
 总参数：
 
-\\[ 200\times64+64+64=12928 \\]
+$$
+200\times64+64+64=12928
+$$
 
 ## **R009.5 Softmax 与加权池化**
 
 定义：
 
-\\[ \beta\_{i,c} = \frac{\exp(s\_{i,c})} {\sum_j\exp(s\_{i,j})} \\]
+$$
+\beta_{i,c} = \frac{\exp(s_{i,c})} {\sum_j\exp(s_{i,j})}
+$$
 
 代码中对应：
 
@@ -1614,33 +1970,47 @@ MMB 主模型：
 
 最后：
 
-\\[ h_i=\sum_c\beta\_{i,c}t\_{i,c} \\]
+$$
+h_i=\sum_c\beta_{i,c}t_{i,c}
+$$
 
 得到：
 
-\\[ h:[32,200] \\]
+$$
+h:[32,200]
+$$
 
 ## **R009.6 注意力池化的完整梯度**
 
 设：
 
-\\[ h=\sum_c\beta_ct_c \\]
+$$
+h=\sum_c\beta_ct_c
+$$
 
 Softmax 导数：
 
-\\[ \frac{\partial\beta_j}{\partial s_c} = \beta_j(\delta\_{jc}-\beta_c) \\]
+$$
+\frac{\partial\beta_j}{\partial s_c} = \beta_j(\delta_{jc}-\beta_c)
+$$
 
 因此：
 
-\\[ \frac{\partial h}{\partial s_c} = \beta_c(t_c-h) \\]
+$$
+\frac{\partial h}{\partial s_c} = \beta_c(t_c-h)
+$$
 
 设下游梯度：
 
-\\[ g= \frac{\partial\mathcal L}{\partial h} \\]
+$$
+g= \frac{\partial\mathcal L}{\partial h}
+$$
 
 则：
 
-\\[ \frac{\partial\mathcal L}{\partial s_c} = \beta_cg^\top(t_c-h) \\]
+$$
+\frac{\partial\mathcal L}{\partial s_c} = \beta_cg^\top(t_c-h)
+$$
 
 这个公式非常重要。
 
@@ -1656,19 +2026,27 @@ Softmax 导数：
 
 位置嵌入：
 
-\\[ 800 \\]
+$$
+800
+$$
 
 状态嵌入：
 
-\\[ 400 \\]
+$$
+400
+$$
 
 注意力打分：
 
-\\[ 12928 \\]
+$$
+12928
+$$
 
 合计：
 
-\\[ 14128 \\]
+$$
+14128
+$$
 
 这部分参数同样需要纳入公平对照。
 
@@ -1692,7 +2070,9 @@ NeurIPS Papers
 
 假设一个 Batch 有四个 Trial：
 
-\\[ y=[0,0,1,2] \\]
+$$
+y=[0,0,1,2]
+$$
 
 分别对应：
 
@@ -1719,45 +2099,63 @@ B、C、D 的完整视图都是其他样本。
 
 经过完整模型：
 
-\\[ z_i^f,z_i^m\in\mathbb R^{200} \\]
+$$
+z_i^f,z_i^m\in\mathbb R^{200}
+$$
 
 定义共享投影头：
 
-\\[ G_v: 200\rightarrow128\rightarrow64 \\]
+$$
+G_v: 200\rightarrow128\rightarrow64
+$$
 
 得到：
 
-\\[ u_i^f=G_v(z_i^f) \\]
+$$
+u_i^f=G_v(z_i^f)
+$$
 
-\\[ u_i^m=G_v(z_i^m) \\]
+$$
+u_i^m=G_v(z_i^m)
+$$
 
 然后 L2 归一化：
 
-\\[ q_i^v= \frac{u_i^v}{\\|u_i^v\\|\_2+\epsilon} \\]
+$$
+q_i^v= \frac{u_i^v}{\|u_i^v\|_2+\epsilon}
+$$
 
-其中 \\(v\\) 表示完整或缺失视图。
+其中 $v$ 表示完整或缺失视图。
 
 构造相似度：
 
-\\[ S\_{ij} = \frac{(q_i^m)^\top q_j^f}{\tau} \\]
+$$
+S_{ij} = \frac{(q_i^m)^\top q_j^f}{\tau}
+$$
 
 当 Batch Size 为 32 时：
 
-\\[ S:[32,32] \\]
+$$
+S:[32,32]
+$$
 
-矩阵的第 \\(i,j\\) 项表示第 \\(i\\) 个缺失视图与第 \\(j\\) 个完整视图之间的相似程度。
+矩阵的第 $i,j$ 项表示第 $i$ 个缺失视图与第 $j$ 个完整视图之间的相似程度。
 
 ## **R010.3 为什么需要 Label-aware Negative Mask？**
 
 定义有效负样本集合：
 
-\\[ \mathcal N(i)=\\{j:y_i\ne y_j\\} \\]
+$$
+\mathcal N(i)=\{j:y_i\ne y_j\}
+$$
 
 损失：
 
-\\[ \mathcal L\_{\text{view}} = -\frac1{B'} \sum\_{i\in\mathcal A} \log \frac{\exp(S\_{ii})} {\exp(S\_{ii})+ \sum\_{j\in\mathcal N(i)}\exp(S\_{ij})} \\]
+$$
+\mathcal L_{\text{view}} = -\frac1{B'} \sum_{i\in\mathcal A} \log \frac{\exp(S_{ii})} {\exp(S_{ii})+ \sum_{j\in\mathcal N(i)}\exp(S_{ij})}
+$$
 
-这里 \\(\mathcal A\\) 只包含具有有效异类对比对象的锚点，\\(B'=|\mathcal A|\\)。
+这里 $\mathcal A$ 只包含具有有效异类对比对象的锚点，$B'=|\mathcal A|$。
 
 在代码中需要：
 
@@ -1773,25 +2171,35 @@ B、C、D 的完整视图都是其他样本。
 
 假设某个相似度为：
 
-\\[ s=1 \\]
+$$
+s=1
+$$
 
 温度：
 
-\\[ \tau=0.01 \\]
+$$
+\tau=0.01
+$$
 
 则：
 
-\\[ \exp(s/\tau)=\exp(100) \\]
+$$
+\exp(s/\tau)=\exp(100)
+$$
 
 这个数值非常大，直接计算容易发生浮点溢出。
 
 因此必须使用：
 
-\\[ \log\sum_j\exp(s_j) = m+\log\sum_j\exp(s_j-m) \\]
+$$
+\log\sum_j\exp(s_j) = m+\log\sum_j\exp(s_j-m)
+$$
 
 其中：
 
-\\[ m=\max_js_j \\]
+$$
+m=\max_js_j
+$$
 
 PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
@@ -1799,43 +2207,57 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 ## **R010.5 InfoNCE 的梯度为什么能够拉近正样本？**
 
-对于一个锚点 \\(q\\)，候选参考表示为 \\(k_j\\)。
+对于一个锚点 $q$，候选参考表示为 $k_j$。
 
 定义：
 
-\\[ p_j= \frac{\exp(q^\top k_j/\tau)} {\sum_l\exp(q^\top k_l/\tau)} \\]
+$$
+p_j= \frac{\exp(q^\top k_j/\tau)} {\sum_l\exp(q^\top k_l/\tau)}
+$$
 
 损失：
 
-\\[ \ell=-\log p\_+ \\]
+$$
+\ell=-\log p_+
+$$
 
 对锚点的梯度：
 
-\\[ \frac{\partial\ell}{\partial q} = \frac1\tau \left( \sum_jp_jk_j-k\_+ \right) \\]
+$$
+\frac{\partial\ell}{\partial q} = \frac1\tau \left( \sum_jp_jk_j-k_+ \right)
+$$
 
 这个公式可以拆解成两部分。
 
 第一部分：
 
-\\[ \sum_jp_jk_j \\]
+$$
+\sum_jp_jk_j
+$$
 
 表示当前所有候选样本的概率加权参考方向。
 
 第二部分：
 
-\\[ -k\_+ \\]
+$$
+-k_+
+$$
 
 代表正样本方向。
 
 梯度下降会使锚点相对靠近正样本，并远离不合适的候选表示。
 
-对于归一化之前的向量 \\(u\\)，由于：
+对于归一化之前的向量 $u$，由于：
 
-\\[ q=\frac{u}{\\|u\\|} \\]
+$$
+q=\frac{u}{\|u\|}
+$$
 
 其雅可比矩阵为：
 
-\\[ \frac{\partial q}{\partial u} = \frac{I-qq^\top}{\\|u\\|} \\]
+$$
+\frac{\partial q}{\partial u} = \frac{I-qq^\top}{\|u\|}
+$$
 
 这里省略稳定项进行理论说明。
 
@@ -1845,7 +2267,9 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 将完整和缺失视图一起组织为：
 
-\\[ Q\in\mathbb R^{64\times64} \\]
+$$
+Q\in\mathbb R^{64\times64}
+$$
 
 第一个 64 表示两个视图各包含 32 个 Trial。
 
@@ -1853,23 +2277,34 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 标签：
 
-\\[ Y=[y;y]\in\mathbb R^{64} \\]
+$$
+Y=[y;y]\in\mathbb R^{64}
+$$
 
-对于锚点 \\(a\\)，同类正样本集合：
+对于锚点 $a$，同类正样本集合：
 
-\\[ P(a)=\\{p:y_p=y_a,\ p\ne a\\} \\]
+$$
+P(a)=\{p:y_p=y_a,\ p\ne a\}
+$$
 
 损失：
 
-\\[ \mathcal L_g = -\frac1{|\mathcal A|} \sum\_{a\in\mathcal A} \frac1{|P(a)|} \sum\_{p\in P(a)} \log \frac{\exp(q_a^\top q_p/\tau_g)} {\sum\_{k\ne a}\exp(q_a^\top q_k/\tau_g)} \\]
+$$
+\mathcal L_g = -\frac1{|\mathcal A|} \sum_{a\in\mathcal A} \frac1{|P(a)|} \sum_{p\in P(a)} \log \frac{\exp(q_a^\top q_p/\tau_g)} {\sum_{k\ne a}\exp(q_a^\top q_k/\tau_g)}
+$$
 
 对每个锚点而言，令目标正样本分布为：
 
-\\[ t\_{ak}= \begin{cases} 1/|P(a)|,&k\in P(a)\\\ 0,&\text{其他} \end{cases} \\]
+$$
+t_{ak}= \begin{cases} 1/|P(a)|,&k\in P(a)\\
+ 0,&\text{其他} \end{cases}
+$$
 
 那么对于相似度 Logits：
 
-\\[ \frac{\partial\ell_a}{\partial s\_{ak}} = p\_{ak}-t\_{ak} \\]
+$$
+\frac{\partial\ell_a}{\partial s_{ak}} = p_{ak}-t_{ak}
+$$
 
 这个结果与交叉熵分类的梯度形式十分相似。
 
@@ -1885,13 +2320,19 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 假设我们在左手运动想象 Trial 中获得：
 
-\\[ h\_{C3}\in\mathbb R^{200} \\]
+$$
+h_{C3}\in\mathbb R^{200}
+$$
 
-\\[ h\_{C4}\in\mathbb R^{200} \\]
+$$
+h_{C4}\in\mathbb R^{200}
+$$
 
 如果直接使用：
 
-\\[ \mathcal L= \\|h\_{C3}-h\_{C4}\\|^2 \\]
+$$
+\mathcal L= \|h_{C3}-h_{C4}\|^2
+$$
 
 并将它作为很强的优化目标，那么模型会被鼓励减少两者的所有特征差异。
 
@@ -1907,7 +2348,9 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 为了教学，我们构造一个极简例子：
 
-\\[ Y=\operatorname{XOR}(X_1,X_2) \\]
+$$
+Y=\operatorname{XOR}(X_1,X_2)
+$$
 
 | 电极 1 | 电极 2 | 联合类别 |
 | ---- | ---- | ---- |
@@ -1932,7 +2375,9 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 ### **版本 A：单电极语义投影**
 
-\\[ q\_{i,c} = G_s(h\_{i,c}) \\]
+$$
+q_{i,c} = G_s(h_{i,c})
+$$
 
 优点是简单、直接，能够验证导师提出的基础思想。
 
@@ -1940,25 +2385,31 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 ### **版本 B：上下文条件化语义投影**
 
-\\[ q\_{i,c} = G_s([h\_{i,c};u\_{i,c};g_i]) \\]
+$$
+q_{i,c} = G_s([h_{i,c};u_{i,c};g_i])
+$$
 
 其中：
 
-- \\(h\_{i,c}\\)：当前真实电极特征；
-- \\(u\_{i,c}\\)：其他可用空间邻居上下文；
-- \\(g_i\\)：全局可用 EEG 表示。
+- $h_{i,c}$：当前真实电极特征；
+- $u_{i,c}$：其他可用空间邻居上下文；
+- $g_i$：全局可用 EEG 表示。
 
 输入维度：
 
-\\[ 200+200+200=600 \\]
+$$
+200+200+200=600
+$$
 
 投影网络：
 
-\\[ 600\rightarrow128\rightarrow64 \\]
+$$
+600\rightarrow128\rightarrow64
+$$
 
 这使模型可以学习某个电极在整体观测条件下的任务语义。
 
-但它也存在一个新的风险：模型可能直接依赖所有电极共享的全局上下文 \\(g_i\\)，而忽略当前电极 \\(h\_{i,c}\\)。
+但它也存在一个新的风险：模型可能直接依赖所有电极共享的全局上下文 $g_i$，而忽略当前电极 $h_{i,c}$。
 
 如果发生这种情况，表面上不同电极的语义向量非常一致，但实际只是复制了公共全局信息。
 
@@ -1968,47 +2419,57 @@ PyTorch 的 `torch.logsumexp()` 提供了相应的数值稳定计算。
 
 如果单独使用语义投影头仍然无法避免空间差异受到破坏，可以进一步建立：
 
-\\[ h\_{i,c} \rightarrow (s\_{i,c},r\_{i,c}^{p}) \\]
+$$
+h_{i,c} \rightarrow (s_{i,c},r_{i,c}^{p})
+$$
 
 其中：
 
-\\[ s\_{i,c}\in\mathbb R^{64} \\]
+$$
+s_{i,c}\in\mathbb R^{64}
+$$
 
 表示共享任务语义。
 
-\\[ r\_{i,c}^{p}\in\mathbb R^{136} \\]
+$$
+r_{i,c}^{p}\in\mathbb R^{136}
+$$
 
 表示电极私有或补充信息。
 
 两者合并：
 
-\\[ h'\_{i,c} = [s\_{i,c};r\_{i,c}^{p}] \in\mathbb R^{200} \\]
+$$
+h'_{i,c} = [s_{i,c};r_{i,c}^{p}] \in\mathbb R^{200}
+$$
 
 对比损失仅作用于共享语义：
 
-\\[ \mathcal L\_{\text{elec}} = \operatorname{SupCon}(s\_{i,c}) \\]
+$$
+\mathcal L_{\text{elec}} = \operatorname{SupCon}(s_{i,c})
+$$
 
 分类路径使用共享和私有信息。
 
 电极级输入特征
 
-\\(h\_{i,c}\in\mathbb R^{200}\\)
+$h_{i,c}\in\mathbb R^{200}$
 
 **共享语义表示**
 
-\\(s\_{i,c}:[64]\\)
+$s_{i,c}:[64]$
 
 跨电极同类对齐
 
 **私有补充表示**
 
-\\(r\_{i,c}^p:[136]\\)
+$r_{i,c}^p:[136]$
 
 保留潜在空间互补信息
 
 Concat + 分类融合
 
-\\([64+136]=[200]\\)
+$[64+136]=[200]$
 
 这是 V3.0 的增强候选设计，尚未证明能够自动实现语义解耦。
 
@@ -2024,13 +2485,17 @@ Concat + 分类融合
 
 标签：
 
-\\[ y_A=0,\quad y_B=0,\quad y_C=1,\quad y_D=2 \\]
+$$
+y_A=0,\quad y_B=0,\quad y_C=1,\quad y_D=2
+$$
 
 将 12 个电极语义表示展平。
 
 对应每一个表示保留三个身份：
 
-\\[ (\text{Trial ID},\text{Electrode ID},\text{Class ID}) \\]
+$$
+(\text{Trial ID},\text{Electrode ID},\text{Class ID})
+$$
 
 这样就能定义不同关系。
 
@@ -2062,13 +2527,17 @@ Trial B 只有 6 个可用电极。
 
 首先对每个 Trial 内的有效锚点计算平均：
 
-\\[ \ell_i= \frac1{|\mathcal O_i'|} \sum\_{c\in\mathcal O_i'}\ell\_{i,c} \\]
+$$
+\ell_i= \frac1{|\mathcal O_i'|} \sum_{c\in\mathcal O_i'}\ell_{i,c}
+$$
 
-其中 \\(\mathcal O_i'\\) 是具有合法正样本的真实可用电极集合。
+其中 $\mathcal O_i'$ 是具有合法正样本的真实可用电极集合。
 
 然后：
 
-\\[ \mathcal L\_{\text{elec}} = \frac1{B'} \sum\_{i\in\mathcal B'}\ell_i \\]
+$$
+\mathcal L_{\text{elec}} = \frac1{B'} \sum_{i\in\mathcal B'}\ell_i
+$$
 
 这样每个有效 Trial 在最外层拥有相同权重，而不是简单让电极数量较多的 Trial 主导训练。
 
@@ -2104,49 +2573,71 @@ Trial B 只有 6 个可用电极。
 
 当前得到：
 
-\\[ h_i\in\mathbb R^{200} \\]
+$$
+h_i\in\mathbb R^{200}
+$$
 
 缺失掩码：
 
-\\[ M_i\in\mathbb R^{22} \\]
+$$
+M_i\in\mathbb R^{22}
+$$
 
 区域覆盖：
 
-\\[ a_i\in\mathbb R^4 \\]
+$$
+a_i\in\mathbb R^4
+$$
 
 拼接：
 
-\\[ r_i=[h_i;M_i;a_i] \in\mathbb R^{226} \\]
+$$
+r_i=[h_i;M_i;a_i] \in\mathbb R^{226}
+$$
 
 使用：
 
-\\[ 226\rightarrow128\rightarrow7 \\]
+$$
+226\rightarrow128\rightarrow7
+$$
 
 得到七个候选专家 Logits。
 
 Router 参数量：
 
-\\[ 226\times128+128=29056 \\]
+$$
+226\times128+128=29056
+$$
 
-\\[ 128\times7+7=903 \\]
+$$
+128\times7+7=903
+$$
 
 合计：
 
-\\[ 29959 \\]
+$$
+29959
+$$
 
 ## **R012.2 固定区域覆盖率的数学局限**
 
 设：
 
-\\[ a=DM \\]
+$$
+a=DM
+$$
 
 那么 Router 第一层：
 
-\\[ u=W_hh+W_MM+W_aa+b \\]
+$$
+u=W_hh+W_MM+W_aa+b
+$$
 
 可以改写成：
 
-\\[ u=W_hh+(W_M+W_aD)M+b \\]
+$$
+u=W_hh+(W_M+W_aD)M+b
+$$
 
 这意味着固定区域覆盖率可以被完整 Mask 的线性变换吸收。
 
@@ -2160,37 +2651,55 @@ Router 参数量：
 
 在基础 Spatial-EGS 跑通之后，进一步使用每个电极的真实观测信息和空间上下文构造路由 Token：
 
-\\[ b\_{i,c}= [h\_{i,c};u\_{i,c};m\_{i,c};p_c] \\]
+$$
+b_{i,c}= [h_{i,c};u_{i,c};m_{i,c};p_c]
+$$
 
 维度：
 
-\\[ 200+200+1+3=404 \\]
+$$
+200+200+1+3=404
+$$
 
 使用共享网络：
 
-\\[ 404\rightarrow64\rightarrow64 \\]
+$$
+404\rightarrow64\rightarrow64
+$$
 
 得到：
 
-\\[ R\_{i,c}\in\mathbb R^{64} \\]
+$$
+R_{i,c}\in\mathbb R^{64}
+$$
 
 分别对真实电极和缺失电极进行集合聚合：
 
-\\[ r_i^{\text{obs}}= \frac{ \sum_cm_cR\_{i,c} }{ \max(1,\sum_cm_c) } \\]
+$$
+r_i^{\text{obs}}= \frac{ \sum_cm_cR_{i,c} }{ \max(1,\sum_cm_c) }
+$$
 
-\\[ r_i^{\text{miss}}= \frac{ \sum_c(1-m_c)R\_{i,c} }{ \max(1,\sum_c(1-m_c)) } \\]
+$$
+r_i^{\text{miss}}= \frac{ \sum_c(1-m_c)R_{i,c} }{ \max(1,\sum_c(1-m_c)) }
+$$
 
 拼接：
 
-\\[ r_i^{\text{rel}} = [r_i^{\text{obs}};r_i^{\text{miss}}] \in\mathbb R^{128} \\]
+$$
+r_i^{\text{rel}} = [r_i^{\text{obs}};r_i^{\text{miss}}] \in\mathbb R^{128}
+$$
 
 最终 Router：
 
-\\[ p_i= \operatorname{Softmax} (F_R([h_i;M_i;a_i;r_i^{\text{rel}}])) \\]
+$$
+p_i= \operatorname{Softmax} (F_R([h_i;M_i;a_i;r_i^{\text{rel}}]))
+$$
 
 此时路由输入维度：
 
-\\[ 226+128=354 \\]
+$$
+226+128=354
+$$
 
 该增强版本的研究重点不再仅仅是 Mask 的固定区域统计，而是学习当前 EEG 内容与空间缺失关系之间的交互。
 
@@ -2200,7 +2709,9 @@ Router 参数量：
 
 Router 输出：
 
-\\[ l:[32,7] \\]
+$$
+l:[32,7]
+$$
 
 可以执行：
 
@@ -2208,9 +2719,13 @@ Router 输出：
 
 获得：
 
-\\[ l\_{\text{selected}}:[32,2] \\]
+$$
+l_{\text{selected}}:[32,2]
+$$
 
-\\[ I\_{\text{selected}}:[32,2] \\]
+$$
+I_{\text{selected}}:[32,2]
+$$
 
 前者是选中专家的 Logits。
 
@@ -2218,7 +2733,9 @@ Router 输出：
 
 对选中 Logits 执行 Softmax：
 
-\\[ w_e= \frac{\exp(l_e)} {\sum\_{j\in\mathcal K}\exp(l_j)} \\]
+$$
+w_e= \frac{\exp(l_e)} {\sum_{j\in\mathcal K}\exp(l_j)}
+$$
 
 这种做法与先对全部专家执行 Softmax、再取 Top-K 并重新归一化，在选中集合一致且数值正常的情况下具有相同数学结果。
 
@@ -2230,19 +2747,27 @@ Router 输出：
 
 专门化输出：
 
-\\[ z_s=\sum\_{e\in\mathcal K}w_eE_e(h) \\]
+$$
+z_s=\sum_{e\in\mathcal K}w_eE_e(h)
+$$
 
-对于已经选中的专家 \\(e\\)：
+对于已经选中的专家 $e$：
 
-\\[ \frac{\partial z_s}{\partial l_e} = w_e(E_e(h)-z_s) \\]
+$$
+\frac{\partial z_s}{\partial l_e} = w_e(E_e(h)-z_s)
+$$
 
 设下游梯度：
 
-\\[ g_s= \frac{\partial\mathcal L}{\partial z_s} \\]
+$$
+g_s= \frac{\partial\mathcal L}{\partial z_s}
+$$
 
 则：
 
-\\[ \frac{\partial\mathcal L}{\partial l_e} = w_eg_s^\top(E_e(h)-z_s) \\]
+$$
+\frac{\partial\mathcal L}{\partial l_e} = w_eg_s^\top(E_e(h)-z_s)
+$$
 
 这解释了路由器为什么能够通过分类任务学习专家权重。
 
@@ -2318,9 +2843,11 @@ Dense 版本可以用于第一阶段验证数学正确性，Sparse 版本用于�
 
 原 PDF 的代码骨架使用 Importance 的变异系数平方：
 
-\\[ \mathcal L\_{\text{imp}} = \frac{\operatorname{Var}(P)} {\operatorname{Mean}(P)^2+\epsilon} \\]
+$$
+\mathcal L_{\text{imp}} = \frac{\operatorname{Var}(P)} {\operatorname{Mean}(P)^2+\epsilon}
+$$
 
-其中 \\(P_e\\) 是专家平均概率。
+其中 $P_e$ 是专家平均概率。
 
 NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
@@ -2332,11 +2859,15 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 定义：
 
-\\[ P_e=\frac1B\sum_ip\_{i,e} \\]
+$$
+P_e=\frac1B\sum_ip_{i,e}
+$$
 
 以及：
 
-\\[ F_e= \frac1{BK} \sum_i\mathbb I(e\in\mathcal K_i) \\]
+$$
+F_e= \frac1{BK} \sum_i\mathbb I(e\in\mathcal K_i)
+$$
 
 两者分别表示：
 
@@ -2350,17 +2881,23 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 采用：
 
-\\[ \mathcal L\_{\text{bal}} = E\sum_eF_eP_e \\]
+$$
+\mathcal L_{\text{bal}} = E\sum_eF_eP_e
+$$
 
 其中：
 
-\\[ E=7 \\]
+$$
+E=7
+$$
 
-令实际频率 \\(F_e\\) 在当前计算中停止梯度。
+令实际频率 $F_e$ 在当前计算中停止梯度。
 
 对于单样本 Router Logits：
 
-\\[ \frac{\partial\mathcal L\_{\text{bal}}} {\partial l\_{i,k}} = \frac EBp\_{i,k} \left( F_k-\sum_eF_ep\_{i,e} \right) \\]
+$$
+\frac{\partial\mathcal L_{\text{bal}}} {\partial l_{i,k}} = \frac EBp_{i,k} \left( F_k-\sum_eF_ep_{i,e} \right)
+$$
 
 这个公式说明，当某个专家实际使用频率偏高时，负载均衡损失可以产生调整其概率分配的梯度。
 
@@ -2385,21 +2922,31 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 专家融合结果：
 
-\\[ z_i\in\mathbb R^{200} \\]
+$$
+z_i\in\mathbb R^{200}
+$$
 
 分类输出：
 
-\\[ o_i=W\_{\text{cls}}z_i+b\_{\text{cls}} \\]
+$$
+o_i=W_{\text{cls}}z_i+b_{\text{cls}}
+$$
 
 其中：
 
-\\[ W\_{\text{cls}}\in\mathbb R^{4\times200} \\]
+$$
+W_{\text{cls}}\in\mathbb R^{4\times200}
+$$
 
-\\[ b\_{\text{cls}}\in\mathbb R^4 \\]
+$$
+b_{\text{cls}}\in\mathbb R^4
+$$
 
 参数量：
 
-\\[ 4\times200+4=804 \\]
+$$
+4\times200+4=804
+$$
 
 对应：
 
@@ -2409,11 +2956,15 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 假设 Logits：
 
-\\[ o=[2.1,0.4,-0.7,0.8] \\]
+$$
+o=[2.1,0.4,-0.7,0.8]
+$$
 
 经过：
 
-\\[ p_k=\frac{\exp(o_k)}{\sum_j\exp(o_j)} \\]
+$$
+p_k=\frac{\exp(o_k)}{\sum_j\exp(o_j)}
+$$
 
 得到四个概率。
 
@@ -2463,23 +3014,33 @@ Logit 0.8
 
 设真实标签 One-hot 表示：
 
-\\[ y_k \\]
+$$
+y_k
+$$
 
 交叉熵：
 
-\\[ \mathcal L\_{\text{cls}} = -\sum_ky_k\log p_k \\]
+$$
+\mathcal L_{\text{cls}} = -\sum_ky_k\log p_k
+$$
 
 对 Logits 的梯度：
 
-\\[ \frac{\partial\mathcal L\_{\text{cls}}} {\partial o_k} = p_k-y_k \\]
+$$
+\frac{\partial\mathcal L_{\text{cls}}} {\partial o_k} = p_k-y_k
+$$
 
 对于分类头：
 
-\\[ \frac{\partial\mathcal L\_{\text{cls}}} {\partial W\_{\text{cls}}} = (p-y)z^\top \\]
+$$
+\frac{\partial\mathcal L_{\text{cls}}} {\partial W_{\text{cls}}} = (p-y)z^\top
+$$
 
 传回专家融合特征的梯度：
 
-\\[ \frac{\partial\mathcal L\_{\text{cls}}} {\partial z} = W\_{\text{cls}}^\top(p-y) \\]
+$$
+\frac{\partial\mathcal L_{\text{cls}}} {\partial z} = W_{\text{cls}}^\top(p-y)
+$$
 
 这条梯度继续经过：
 
@@ -2491,11 +3052,18 @@ Logit 0.8
 
 定义：
 
-\\[ \begin{aligned} \mathcal L=&\mathcal L\_{\text{cls}} +\lambda_f\mathcal L\_{\text{fill}} +\lambda_v\mathcal L\_{\text{view}}\\\ &+\lambda_g\mathcal L\_{\text{global}} +\lambda_e\mathcal L\_{\text{elec}} +\lambda_b\mathcal L\_{\text{bal}} \end{aligned} \\]
+$$
+\begin{aligned} \mathcal L=&\mathcal L_{\text{cls}} +\lambda_f\mathcal L_{\text{fill}} +\lambda_v\mathcal L_{\text{view}}\\
+ &+\lambda_g\mathcal L_{\text{global}} +\lambda_e\mathcal L_{\text{elec}} +\lambda_b\mathcal L_{\text{bal}} \end{aligned}
+$$
 
-对于任何可训练参数 \\(\theta\\)：
+对于任何可训练参数 $\theta$：
 
-\\[ \begin{aligned} \nabla\_\theta\mathcal L =&\nabla\_\theta\mathcal L\_{\text{cls}} +\lambda_f\nabla\_\theta\mathcal L\_{\text{fill}}\\\ &+\lambda_v\nabla\_\theta\mathcal L\_{\text{view}} +\lambda_g\nabla\_\theta\mathcal L\_{\text{global}}\\\ &+\lambda_e\nabla\_\theta\mathcal L\_{\text{elec}} +\lambda_b\nabla\_\theta\mathcal L\_{\text{bal}} \end{aligned} \\]
+$$
+\begin{aligned} \nabla_\theta\mathcal L =&\nabla_\theta\mathcal L_{\text{cls}} +\lambda_f\nabla_\theta\mathcal L_{\text{fill}}\\
+ &+\lambda_v\nabla_\theta\mathcal L_{\text{view}} +\lambda_g\nabla_\theta\mathcal L_{\text{global}}\\
+ &+\lambda_e\nabla_\theta\mathcal L_{\text{elec}} +\lambda_b\nabla_\theta\mathcal L_{\text{bal}} \end{aligned}
+$$
 
 如果某个损失与某个网络模块没有计算图连接，对应梯度就是零或者不存在。
 
@@ -2531,28 +3099,38 @@ Logit 0.8
 
 使用 AdamW 时，首先对当前梯度建立一阶矩估计：
 
-\\[ m_t= \beta_1m\_{t-1} +(1-\beta_1)g_t \\]
+$$
+m_t= \beta_1m_{t-1} +(1-\beta_1)g_t
+$$
 
 二阶矩估计：
 
-\\[ v_t= \beta_2v\_{t-1} +(1-\beta_2)g_t^2 \\]
+$$
+v_t= \beta_2v_{t-1} +(1-\beta_2)g_t^2
+$$
 
 偏差修正：
 
-\\[ \widehat m_t= \frac{m_t}{1-\beta_1^t} \\]
+$$
+\widehat m_t= \frac{m_t}{1-\beta_1^t}
+$$
 
-\\[ \widehat v_t= \frac{v_t}{1-\beta_2^t} \\]
+$$
+\widehat v_t= \frac{v_t}{1-\beta_2^t}
+$$
 
 参数更新可以表示为：
 
-\\[ \theta_t= (1-\eta\lambda)\theta\_{t-1} - \eta \frac{\widehat m_t} {\sqrt{\widehat v_t}+\epsilon} \\]
+$$
+\theta_t= (1-\eta\lambda)\theta_{t-1} - \eta \frac{\widehat m_t} {\sqrt{\widehat v_t}+\epsilon}
+$$
 
 其中：
 
-- \\(\eta\\)：学习率；
-- \\(\lambda\\)：Weight Decay；
-- \\(g_t\\)：当前梯度；
-- \\(\beta_1,\beta_2\\)：矩估计衰减系数。
+- $\eta$：学习率；
+- $\lambda$：Weight Decay；
+- $g_t$：当前梯度；
+- $\beta_1,\beta_2$：矩估计衰减系数。
 
 这就是从分类错误到模型参数改变的最后一个步骤。
 
@@ -2562,15 +3140,21 @@ PyTorch 默认会累积梯度。
 
 如果第一次计算：
 
-\\[ g_1 \\]
+$$
+g_1
+$$
 
 第二次继续反向传播：
 
-\\[ g_2 \\]
+$$
+g_2
+$$
 
 而没有清除旧梯度，那么参数的 `.grad` 可能变为：
 
-\\[ g_1+g_2 \\]
+$$
+g_1+g_2
+$$
 
 因此普通训练循环需要：
 
@@ -2584,15 +3168,21 @@ PyTorch 默认会累积梯度。
 
 定义所有参与裁剪的梯度整体范数：
 
-\\[ G= \sqrt{\sum_j\\|g_j\\|\_2^2} \\]
+$$
+G= \sqrt{\sum_j\|g_j\|_2^2}
+$$
 
 如果：
 
-\\[ G>G\_{\max} \\]
+$$
+G>G_{\max}
+$$
 
 则：
 
-\\[ g_j' = g_j\frac{G\_{\max}}{G+\epsilon} \\]
+$$
+g_j' = g_j\frac{G_{\max}}{G+\epsilon}
+$$
 
 否则保持原梯度。
 
@@ -2775,11 +3365,15 @@ CL01～CL11。
 
 而是：
 
-\\[ D08-D07 \\]
+$$
+D08-D07
+$$
 
 以及：
 
-\\[ D10-D11 \\]
+$$
+D10-D11
+$$
 
 前者判断固定空间覆盖信息有没有额外价值。
 
@@ -2789,11 +3383,17 @@ CL01～CL11。
 
 采用三个因素：
 
-\\[ F=\text{动态补偿} \\]
+$$
+F=\text{动态补偿}
+$$
 
-\\[ C=\text{判别式对比} \\]
+$$
+C=\text{判别式对比}
+$$
 
-\\[ R=\text{空间路由} \\]
+$$
+R=\text{空间路由}
+$$
 
 关闭动态补偿时保留静态 MMB。
 
@@ -2801,15 +3401,22 @@ CL01～CL11。
 
 完整组合为：
 
-\\[ 2^3=8 \\]
+$$
+2^3=8
+$$
 
 对于模块 F 和 C 的交互：
 
-\\[ I\_{FC}= A\_{110}-A\_{100}-A\_{010}+A\_{000} \\]
+$$
+I_{FC}= A_{110}-A_{100}-A_{010}+A_{000}
+$$
 
 三因素交互可以进一步写成：
 
-\\[ \begin{aligned} I\_{FCR}=&A\_{111}-A\_{110}-A\_{101}-A\_{011}\\\ &+A\_{100}+A\_{010}+A\_{001}-A\_{000} \end{aligned} \\]
+$$
+\begin{aligned} I_{FCR}=&A_{111}-A_{110}-A_{101}-A_{011}\\
+ &+A_{100}+A_{010}+A_{001}-A_{000} \end{aligned}
+$$
 
 这个结果可以回答：
 
@@ -2833,11 +3440,15 @@ CL01～CL11。
 
 外层测试被试：
 
-\\[ S\_{\text{test}}^{(k)}=\\{s_k\\} \\]
+$$
+S_{\text{test}}^{(k)}=\{s_k\}
+$$
 
 开发池：
 
-\\[ S\_{\text{dev}}^{(k)} = S\setminus\\{s_k\\} \\]
+$$
+S_{\text{dev}}^{(k)} = S\setminus\{s_k\}
+$$
 
 对于每一个外层折，必须重新初始化模型与优化器。
 
@@ -2851,11 +3462,15 @@ CL01～CL11。
 
 假设选择：
 
-\\[ G^\*=\\{C3,C4\\} \\]
+$$
+G^*=\{C3,C4\}
+$$
 
 训练阶段要求：
 
-\\[ m\_{C3}+m\_{C4}\ge1 \\]
+$$
+m_{C3}+m_{C4}\ge1
+$$
 
 这比仅排除一个精确 Mask 更严格。
 
@@ -2883,7 +3498,9 @@ CL01～CL11。
 
 输入：
 
-\\[ M_i \\]
+$$
+M_i
+$$
 
 而不输入 EEG。
 
@@ -2907,23 +3524,33 @@ GitHub
 
 轻量 CNN 输入：
 
-\\[ [B,22,800] \\]
+$$
+[B,22,800]
+$$
 
 CBraMod 适配器候选输入：
 
-\\[ [B,22,4,200] \\]
+$$
+[B,22,4,200]
+$$
 
 原 PDF 的代码骨架使用：
 
-\\[ 1=\text{可用电极} \\]
+$$
+1=\text{可用电极}
+$$
 
 而其 CBraMod Mask 适配采用：
 
-\\[ 1=\text{被遮蔽 Patch} \\]
+$$
+1=\text{被遮蔽 Patch}
+$$
 
 因此需要：
 
-\\[ M\_{\text{patch}}=(1-M) \\]
+$$
+M_{\text{patch}}=(1-M)
+$$
 
 然后沿 Patch 维度扩展。
 
@@ -2941,19 +3568,25 @@ NeuroRoute-原文全文-f4190653c2424fca9808543259b90567(2)(2).pdf
 
 为了使跨电极对比学习在冻结基础模型条件下仍然能够影响分类路径，可以引入：
 
-\\[ h'\_{i,c} = h\_{i,c} + F\_{\text{adapter}}(h\_{i,c}) \\]
+$$
+h'_{i,c} = h_{i,c} + F_{\text{adapter}}(h_{i,c})
+$$
 
 其中：
 
-\\[ F\_{\text{adapter}}: 200\rightarrow64\rightarrow200 \\]
+$$
+F_{\text{adapter}}: 200\rightarrow64\rightarrow200
+$$
 
 参数量：
 
-\\[ 200\times64+64+ 64\times200+200 =25864 \\]
+$$
+200\times64+64+ 64\times200+200 =25864
+$$
 
-对比学习作用于 \\(h'\_{i,c}\\)。
+对比学习作用于 $h'_{i,c}$。
 
-MMB 和专家路由也使用 \\(h'\_{i,c}\\)。
+MMB 和专家路由也使用 $h'_{i,c}$。
 
 这样即使 CBraMod 的参数冻结，辅助损失仍然能够更新参与预测的电极适配层。
 
@@ -3089,7 +3722,9 @@ Accuracy、Balanced Accuracy、Kappa、RAUC、最差条件表现和推理效率�
 
 表面上有：
 
-\\[ 9\times5\times100=4500 \\]
+$$
+9\times5\times100=4500
+$$
 
 个结果。
 
